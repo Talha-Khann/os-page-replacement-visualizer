@@ -1,6 +1,6 @@
 # OS Page Replacement Visualizer
 
-A terminal-based simulator written in **C** for **Ubuntu/Linux** that shows, step by step and in color, how an Operating System replaces pages in memory using **FIFO**, **LRU** and **Optimal** algorithms.
+A terminal-based simulator written in **C** for **Ubuntu/Linux** that shows, step by step and in color, how an Operating System replaces pages in memory using **FIFO**, **LRU** and **Optimal** algorithms. It also demonstrates **Belady's anomaly**.
 
 ---
 
@@ -33,7 +33,7 @@ An algorithm is a rule that chooses the **victim page** (the page to remove).
 
 | Algorithm | Rule | Looks at | Pros | Cons |
 |---|---|---|---|---|
-| **FIFO** | Remove the page that came into memory first | Arrival order | Very simple (a queue) | May remove a page that is still being used |
+| **FIFO** | Remove the page that came into memory first | Arrival order | Very simple (a queue) | May remove a page that is still in use; shows Belady's anomaly |
 | **LRU** | Remove the page not used for the longest time | The past | Good in practice | Must track usage time |
 | **Optimal** | Remove the page that will not be needed for the longest time | The future | Fewest faults possible | Needs future knowledge, so it is only a benchmark |
 
@@ -67,6 +67,18 @@ Hit ratio   = (Hits / Total references) x 100
 Fault ratio = (Faults / Total references) x 100
 ```
 
+### Belady's anomaly
+
+Normally, more frames mean fewer page faults. With **FIFO** this can fail.
+String `1 2 3 4 1 2 5 1 2 3 4 5`:
+
+| Algorithm | 3 frames | 4 frames |
+|---|---|---|
+| FIFO | 9 faults | 10 faults (more frames, more faults) |
+| LRU | 10 faults | 8 faults |
+
+LRU and Optimal are **stack algorithms**, so they never show this anomaly.
+
 ---
 
 ## 3. Features
@@ -75,11 +87,14 @@ Fault ratio = (Faults / Total references) x 100
 - Step-by-step colorful output (red = fault, green = hit)
 - Complete table: Ref, Frames, Status (F/H) and Evicted pages
 - Page faults, page hits, hit ratio and fault ratio with bar charts
-- Comparison of all three algorithms on the same input
-- Enter your own reference string, or generate a random one
-- Sample string and adjustable number of frames (1 to 10)
-- Three visualization modes: press Enter per step, auto animation, instant
-- Input validation (invalid or out-of-range input is rejected)
+- Comparison of all three algorithms on the same input, with the best one highlighted
+- Manual entry of your own reference string (pages 0-99, up to 100 pages)
+- Random reference string generator (you choose length and page range)
+- Sample reference string
+- Adjustable number of frames (1 to 10)
+- Belady's anomaly demo (FIFO vs LRU on 3 and 4 frames)
+- Three visualization modes: press Enter per step, auto animation (adjustable delay), instant
+- Input validation (invalid numbers are rejected and asked again)
 
 ---
 
@@ -122,13 +137,25 @@ Tip: maximize the terminal (at least 100 columns wide) so lines do not wrap.
  6. Run LRU
  7. Run Optimal
  8. Compare all three
- 9. Visualization mode
+ 9. Belady's anomaly demo
+10. Visualization mode
  0. Exit
 ```
 
+| Option | What it does |
+|---|---|
+| 1 | Type your own pages, e.g. `7 0 1 2 0 3 0 4` |
+| 2 | Program creates random pages using `rand()` seeded with `time(NULL)` |
+| 3 | Loads the sample string |
+| 4 | Sets frames from 1 to 10 |
+| 5, 6, 7 | Run FIFO, LRU or Optimal step by step |
+| 8 | Table and bar charts comparing all three |
+| 9 | Shows Belady's anomaly on a fixed string |
+| 10 | Choose 1 = press Enter per step, 2 = auto animation, 3 = instant |
+
 ## 7. How the Code Works
 
-The program is split into three parts:
+The program has three parts:
 
 1. **Data**: `ref[]` (reference string), `n` (its length), `nframes` (number of frames).
 2. **Simulation**: `simulate()` does all the calculation and stores every step in a `Sim` structure.
@@ -147,6 +174,10 @@ Is the page in a frame?
                 LRU     -> the frame with the oldest last-used time
                 Optimal -> the page whose next use is furthest away
 ```
+
+Random strings: `srand(time(NULL))` sets the seed from the system clock, and `rand() % (range + 1)` keeps each page between 0 and the chosen range.
+
+The complete table prints 15 steps per row, so longer strings continue in the next table.
 
 ## 8. Project Structure
 
@@ -174,15 +205,18 @@ Is the page in a frame?
 | Hit | Requested page is already in RAM |
 | Victim page | The page chosen to be removed |
 | Demand paging | Pages are loaded only when they are needed |
+| Belady's anomaly | More frames causing more faults (happens in FIFO) |
 
 ### Things to try
 
-1. Load the sample string with 3 frames and run FIFO, LRU and Optimal. Compare the faults.
-2. Increase frames from 3 to 4, 5, 6 and compare again. Faults should generally decrease.
-3. Enter a string where every page is different, for example `1 2 3 4 5 6 7 8`. Every request is a fault. Why?
-4. Enter a string with only 2 different pages, for example `1 2 1 2 1 2`. Almost all requests are hits. Why?
+1. Load the sample string with 3 frames and run options 5, 6, 7. Compare the faults.
+2. Change frames from 3 to 4, 5, 6 and use option 8. Faults should generally decrease.
+3. Enter `1 2 3 4 5 6 7 8`. Every request is a fault. Why?
+4. Enter `1 2 1 2 1 2`. Almost all requests are hits. Why?
 5. Try 1 frame. What happens to the hit ratio?
-6. Try the string `1 2 3 4 1 2 5 1 2 3 4 5` with FIFO on 3 frames and then 4 frames. You will see **Belady's anomaly**: more frames gave more faults.
+6. Generate random strings with a small range (0 to 3) and a large range (0 to 50). Compare hits and faults.
+7. Run option 9 and explain why FIFO gets worse with more frames.
+8. Use option 10 to switch between step-by-step and instant mode.
 
 ### Important ideas to remember
 
@@ -215,11 +249,11 @@ Is the page in a frame?
 - Clock (Second Chance) algorithm
 - LFU algorithm
 - Export results to a file
-- Compare the number of frames in one chart
+- Compare different numbers of frames in one chart
 
 ## 11. Author
 
-Made by TALHA KHAN as an Operating System course project.
+Made by **TALHA kHAN** as an Operating System course project.
 
 ## 12. License
 
